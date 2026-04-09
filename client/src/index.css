@@ -1,1 +1,19 @@
 @import "tailwindcss";
+
+/* Define the new Color Palette globally */
+:root {
+  /* The Main Burgundy/Deep Plum from the Hoodie */
+  --color-brand: #6b3562; 
+  --color-brand-dark: #562b4f;
+  
+  /* The Gold/Cream from the text on the hoodie (Accents) */
+  --color-accent: #f0e6c8;
+  --color-accent-dark: #d8cdad;
+  
+  /* The softer, grayish Purple from the curtains (Backgrounds) */
+  --color-ui-bg: #eae6ef;
+  /* Darker backgrounds (like the shadow/borders) */
+  --color-ui-border: #d0c8d9; 
+  /* Pure White for cards still looks best */
+  --color-ui-card: #ffffff;
+}
