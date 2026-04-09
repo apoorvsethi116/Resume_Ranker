@@ -1,0 +1,16 @@
+# Node
+node_modules/
+npm-debug.log
+
+# Python
+ai-service/venv/
+__pycache__/
+*.pyc
+
+# Environment Variables (CRITICAL)
+.env
+.env.local
+
+# OS Files
+.DS_Store
+Thumbs.db
