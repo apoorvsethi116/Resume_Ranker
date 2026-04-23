@@ -7,35 +7,41 @@ from scorer import calculate_semantic_score, calculate_ats_score
 
 app = FastAPI(title="AI Resume Screener API")
 
-# Allow the Node server to talk to this Python server
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Define the expected JSON payload from Node.js
 class AnalyzeRequest(BaseModel):
-    pdf_url: str
+    pdf_url: str | None = None
     jd_text: str
+    extracted_text: str | None = None
+
 
 @app.post("/analyze")
 async def analyze_resume(request: AnalyzeRequest):
-    # 1. Extract Text from the Cloudinary URL
-    resume_text = extract_text_from_url(request.pdf_url)
-    
-    if len(resume_text) < 50:
-        raise HTTPException(status_code=400, detail="Could not extract enough text from PDF.")
+    resume_text = (request.extracted_text or "").strip()
 
-    # 2. Calculate Scores
+    if not resume_text:
+        if not request.pdf_url:
+            raise HTTPException(status_code=400, detail="pdf_url or extracted_text is required")
+        resume_text = extract_text_from_url(request.pdf_url)
+
+    if len(resume_text) < 50:
+        raise HTTPException(
+            status_code=400,
+            detail="Could not extract enough text from the PDF."
+        )
+
     semantic_score = calculate_semantic_score(resume_text, request.jd_text)
     ats_score = calculate_ats_score(resume_text)
-    
-    # 3. Send the numbers back to Node.js
+
     return {
         "status": "success",
         "semanticScore": semantic_score,
-        "atsScore": ats_score
+        "atsScore": ats_score,
+        "extractedText": resume_text,
     }

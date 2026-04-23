@@ -7,14 +7,20 @@ const candidateSchema = new mongoose.Schema({
     ref: 'Job',
     required: [true, 'A candidate must be tied to a specific job'],
   },
-  // We make the name optional initially, as we might not know it until we read the PDF
   candidateName: {
     type: String,
-    default: 'Applicant', 
+    default: 'Applicant',
   },
   pdfUrl: {
     type: String,
     required: [true, 'PDF URL from Cloudinary is required'],
+  },
+  // SHA-256 of the raw PDF bytes — used to detect duplicate uploads
+  // before they reach Cloudinary, saving both bandwidth and storage.
+  fileHash: {
+    type: String,
+    index: true,       // fast lookup on every upload check
+    default: null,
   },
   extractedText: {
     type: String,

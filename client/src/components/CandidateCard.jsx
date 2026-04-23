@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 const CandidateCard = ({ candidate, index }) => {
-  // We'll keep the logic color-coded (Green/Yellow/Red) for quick HR scanning,
-  // but we'll use a slightly more muted Emerald to match the sophisticated theme.
+  const [showResume, setShowResume] = useState(false);
+  const [resumeText, setResumeText] = useState('');
+  const [loading, setLoading] = useState(false);
+
   const getColor = (score) => {
     if (score >= 7) return 'bg-emerald-600';
     if (score >= 5) return 'bg-yellow-500';
@@ -11,19 +13,41 @@ const CandidateCard = ({ candidate, index }) => {
 
   const isTopMatch = index === 0;
 
+  const handleReadResume = async () => {
+    if (showResume) {
+      setShowResume(false);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+      console.log('Fetching from:', `${apiUrl}/api/resume/${candidate._id}`);
+      
+      const response = await fetch(`${apiUrl}/api/resume/${candidate._id}`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      
+      const data = await response.json();
+      setResumeText(data.extractedText);
+      setShowResume(true);
+    } catch (error) {
+      console.error('Error reading resume:', error);
+      alert('Could not load resume text. Try the PDF link instead.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    // Top Match now gets a Plum border (#6b3562) and a very soft Gold background (#faf9f4)
     <div className={`p-6 rounded-xl border-2 transition-all hover:shadow-lg ${
       isTopMatch 
         ? 'border-[#6b3562] bg-[#faf9f4]' 
         : 'border-[#d0c8d9] bg-white'
     }`}>
       
-      {/* Header: Rank, Name, and Resume Link */}
       <div className="flex justify-between items-start mb-6">
         <div>
           {isTopMatch && (
-            // Badge updated to Plum background with Gold text
             <span className="inline-block bg-[#6b3562] text-[#f0e6c8] text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide mb-2 shadow-sm border border-[#d8cdad]">
               ★ Top Match
             </span>
@@ -31,21 +55,23 @@ const CandidateCard = ({ candidate, index }) => {
           <h3 className="text-2xl font-bold text-gray-900">{candidate.candidateName}</h3>
         </div>
         
-        {/* "Read Resume" button updated to Gold theme (#f0e6c8) */}
-        <a 
-          href={candidate.pdfUrl} 
-          target="_blank" 
-          rel="noreferrer" 
-          className="px-4 py-2 bg-[#f0e6c8] text-[#562b4f] text-sm font-bold rounded-lg hover:bg-[#d8cdad] transition-colors border border-[#d8cdad] flex items-center gap-1 shadow-sm"
+        <button 
+          onClick={handleReadResume}
+          disabled={loading}
+          className="px-4 py-2 bg-[#f0e6c8] text-[#562b4f] text-sm font-bold rounded-lg hover:bg-[#d8cdad] transition-colors border border-[#d8cdad] flex items-center gap-1 shadow-sm disabled:opacity-50"
         >
-          Read Resume ↗
-        </a>
+          {loading ? 'Loading...' : showResume ? 'Hide Resume' : 'Read Resume'} ↗
+        </button>
       </div>
 
-      {/* Scores Section */}
+      {showResume && (
+        <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-300 max-h-96 overflow-y-auto">
+          <p className="text-sm text-gray-700 whitespace-pre-wrap">{resumeText}</p>
+        </div>
+      )}
+
       <div className="space-y-5">
         
-        {/* Semantic Score */}
         <div>
           <div className="flex justify-between mb-1">
             <span className="text-sm font-semibold text-gray-700">Semantic AI Match</span>
@@ -59,7 +85,6 @@ const CandidateCard = ({ candidate, index }) => {
           </div>
         </div>
 
-        {/* ATS Score */}
         <div>
           <div className="flex justify-between mb-1">
             <span className="text-sm font-semibold text-gray-700">ATS Formatting</span>
