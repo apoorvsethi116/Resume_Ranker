@@ -52,6 +52,11 @@ const CandidateCard = ({ candidate, index }) => {
               ★ Top Match
             </span>
           )}
+          {candidate.isLikelyFake && (
+            <span className="inline-block bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide mb-2 shadow-sm border border-red-700 ml-2">
+              ⚠ Possibly AI/Fake
+            </span>
+          )}
           <h3 className="text-2xl font-bold text-gray-900">{candidate.candidateName}</h3>
         </div>
         
@@ -97,6 +102,30 @@ const CandidateCard = ({ candidate, index }) => {
             ></div>
           </div>
         </div>
+
+        {candidate.fakeDetectionScore !== undefined && (
+          <div>
+            <div className="flex justify-between mb-1">
+              <span className="text-sm font-semibold text-gray-700">AI-Generated Risk</span>
+              <span className="text-sm font-bold text-red-600">{candidate.fakeDetectionScore || 0} / 10</span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-3 shadow-inner overflow-hidden">
+              <div 
+                className={`h-3 rounded-full transition-all duration-1000 ease-out shadow-[0_0_8px_rgba(0,0,0,0.1)] ${
+                  (candidate.fakeDetectionScore || 0) >= 6 ? 'bg-red-600' :
+                  (candidate.fakeDetectionScore || 0) >= 4 ? 'bg-yellow-500' :
+                  'bg-emerald-600'
+                }`}
+                style={{ width: `${((candidate.fakeDetectionScore || 0) / 10) * 100}%` }}
+              ></div>
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              {(candidate.fakeDetectionScore || 0) >= 6 ? "⚠ High risk of AI-generated content" :
+               (candidate.fakeDetectionScore || 0) >= 4 ? "⚠ Moderate risk - review carefully" :
+               "✓ Low risk - appears human-written"}
+            </p>
+          </div>
+        )}
 
       </div>
     </div>

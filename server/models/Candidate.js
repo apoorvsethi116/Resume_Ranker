@@ -28,15 +28,27 @@ const candidateSchema = new mongoose.Schema({
   },
   semanticScore: {
     type: Number,
-    default: 0,
+    default: undefined,
     min: 0,
     max: 10,
   },
   atsScore: {
     type: Number,
-    default: 0,
+    default: undefined,
     min: 0,
     max: 10,
+  },
+  // New: AI-generated / Fake resume detection score (0-10: 0=human, 10=AI/fake)
+  fakeDetectionScore: {
+    type: Number,
+    default: undefined,
+    min: 0,
+    max: 10,
+  },
+  // New: Boolean flag for easy filtering / UI warnings
+  isLikelyFake: {
+    type: Boolean,
+    default: false,
   },
   isProcessed: {
     type: Boolean,

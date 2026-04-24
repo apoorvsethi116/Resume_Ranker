@@ -2,10 +2,11 @@
 //
 // Key changes vs original:
 //   1. upload.js now uses memoryStorage — files arrive as req.files[n].buffer
-//   2. Each file is SHA-256 hashed before touching Cloudinary.
-//      If a Candidate with that hash already exists → reuse scores, skip AI call.
+//   2. Each file is SHA-256 hashed for traceability and duplicate detection,
+//      and scoring is always recomputed fresh for every upload.
 //   3. The Python /analyze endpoint now also accepts pre-extracted text so it
 //      can skip PDF re-download when the text is already stored.
+//   4. Scores are returned in API response but are not persisted in MongoDB.
 
 const express = require('express');
 const router = express.Router();
@@ -39,21 +40,6 @@ router.post('/process', upload.array('resumes', 2), async (req, res) => {
       try {
         const fileHash = hashBuffer(file.buffer);
 
-        const existingCandidate = await Candidate.findOne({ fileHash });
-
-        if (existingCandidate && existingCandidate.extractedText) {
-          return await Candidate.create({
-            jobId: newJob._id,
-            candidateName: existingCandidate.candidateName || `Candidate ${index + 1}`,
-            pdfUrl: existingCandidate.pdfUrl,
-            fileHash,
-            extractedText: existingCandidate.extractedText,
-            semanticScore: existingCandidate.semanticScore,
-            atsScore: existingCandidate.atsScore,
-            isProcessed: true,
-          });
-        }
-
         const extractedText = await extractTextFromPdfBuffer(file.buffer);
 
         const pdfUrl = await uploadToCloudinary(file.buffer, file.originalname);
@@ -62,18 +48,27 @@ router.post('/process', upload.array('resumes', 2), async (req, res) => {
           pdf_url: pdfUrl,
           extracted_text: extractedText,
           jd_text: jobDescription,
+          check_fake: true,  // Enable fake detection
         });
 
-        return await Candidate.create({
+        const savedCandidate = await Candidate.create({
           jobId: newJob._id,
           candidateName: `Candidate ${index + 1}`,
           pdfUrl,
           fileHash,
           extractedText: aiResponse.data.extractedText || extractedText,
-          semanticScore: aiResponse.data.semanticScore,
-          atsScore: aiResponse.data.atsScore,
           isProcessed: true,
         });
+
+        // Return runtime scores to UI without persisting them.
+        return {
+          ...savedCandidate.toObject(),
+          semanticScore: aiResponse.data.semanticScore,
+          atsScore: aiResponse.data.atsScore,
+          fakeDetectionScore: aiResponse.data.fakeDetectionScore || 0,
+          isLikelyFake: aiResponse.data.isLikelyFake || false,
+          authenticityIndicators: aiResponse.data.authenticityIndicators || null,
+        };
       } catch (error) {
         console.error(`Error processing file ${index}:`, error.message);
         return null;
