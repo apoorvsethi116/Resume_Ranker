@@ -2,7 +2,7 @@
 
 ## The Hiring Landscape Has Fundamentally Changed
 
-### **Pre-2022 Hiring Reality**
+###**Pre-2022 Hiring Reality**
 ```
 ✓ Resumes were mostly honest (few tools to fake)
 ✓ Keyword matching worked (skills were obvious)
